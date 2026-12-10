@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
@@ -21,7 +21,12 @@
     <Product>xDocHunter</Product>
     <AssemblyTitle>xDocHunter</AssemblyTitle>
     <Description>Native, privacy-first local file search.</Description>
-    <Company>xDocHunter</Company>
+    <Authors>Lex</Authors>
+    <Company>Lex</Company>
+    <Copyright>Copyright (c) 2026 Lex</Copyright>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <RepositoryUrl>https://github.com/iamlexxx/xDocHunter</RepositoryUrl>
+    <PackageProjectUrl>https://github.com/iamlexxx/xDocHunter</PackageProjectUrl>
   </PropertyGroup>
 
   <ItemGroup>

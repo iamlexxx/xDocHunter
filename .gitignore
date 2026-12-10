@@ -1,34 +1,43 @@
-# Build output
+# Build & test output
 bin/
 obj/
+TestResults/
+*.trx
+*.coverage
+*.coveragexml
 
-# User-specific files
+# User-specific & IDE files
 *.user
 *.suo
+*.userprefs
 .vs/
+.vscode/
+.idea/
 screenshot/
-
 
 # Publish output
 publish/
 
 # NuGet
 *.nupkg
+*.snupkg
 packages/
 
 # OS
 Thumbs.db
+ehthumbs.db
 Desktop.ini
 .DS_Store
 
 # Logs
 *.log
 
-# Local app data (never commit user index or prefs)
+# Local app data & WebView2 cache (never commit user index or prefs)
 *.db
 *.db-shm
 *.db-wal
 prefs.json
+*.WebView2/
 
 # Index exports
 *.nfindex
@@ -37,6 +46,7 @@ prefs.json
 # Local version manifest (the real one lives on GitHub)
 /version.json
 
-# Claude Code local settings (personal dev config, not for sharing)
+# AI / Agent local config & generated workspace metadata
 .claude/
-.claude/settings.local.json
+.agents/
+graphify-out/

@@ -42,6 +42,9 @@ Tests live in `tests/xDocHunter.Tests/`. All file I/O in tests is confined to a 
 | `TextExtractorTests.cs` | PDF, DOCX, XLSX, plain-text extraction |
 | `RoundTripTests.cs` | Scan → save → import round-trip |
 | `ModelsTests.cs` | FileEntry, ScanOptions, ExtensionFilter logic |
+| `FolderFollowTests.cs` | Folder-follow tree node matching & highlight path resolution |
+| `MinThumbTrackTests.cs` | Proportional minimum scrollbar thumb sizing & track bounds |
+| `StylePalettesTests.cs` | Style palette dictionary completeness across Light/Dark themes |
 
 ## Architecture
 
@@ -85,13 +88,18 @@ The current mode is shown as a small badge in the footer (`[FILENAME]` / `[CONTE
 - `Services/Database.cs` — schema, mode-aware `Search()`, 3-way import detection, `SaveAsSqliteAsync(mode)`, `SaveAsJsonAsync`
 - `Services/FileScanner.cs` — async BFS enumeration; conditional text extraction based on mode
 - `Services/TextExtractor.cs` — extracts text from PDF, DOCX, XLSX, PPTX, and 40+ plain-text/code extensions. Max 500k chars per file.
-- `Services/ThemeManager.cs` — dark/light theme + all prefs (incl. `DefaultSearchMode`); persists to `%LocalAppData%/xDocHunter/prefs.json`. Also defines the `RecentIndexFile` record.
-- `Views/AboutDialog.xaml` — app version/credits dialog
+- `Services/ThemeManager.cs` — dark/light theme, `UiStyle` switching, and prefs (`DefaultSearchMode`, `ExpandTreeOnLoad`, etc.) persisted to `%LocalAppData%/xDocHunter/prefs.json`. Also defines `RecentIndexFile`
+- `Themes/StylePalettes.cs` — builds `UiStyle` (`Swiss`, `Cobalt`, `WarmStudio`) color overlay `ResourceDictionary` instances applied via `MergedDictionaries[1]`
+- `Themes/MinThumbTrack.cs` — enforces minimum draggable thumb height and proportional range tracking on custom scrollbars
+- `Views/AboutDialog.xaml` — app version, developer links, and credits launcher
+- `Views/CreditsDialog.xaml` — open-source attribution & third-party license notice dialog
+- `Views/ConfirmDialog.xaml` — themed confirmation prompt dialog
 - `Views/ScanOptionsDialog.xaml` — search-mode radio group at top, file-type presets, custom extensions; also used in update-index flow (replaced ConfirmUpdateDialog)
-- `Views/SettingsDialog.xaml` — all togglable settings + default search mode
-- `Views/WelcomeView.xaml` — landing page
+- `Views/SettingsDialog.xaml` — scrollable settings dialog covering theme, `UiStyle` picker, behavior, default search mode, PDF viewer, and path trimming
+- `Views/WelcomeView.xaml` — split hero landing page with recent indexes workbench
+- `Views/MainSwissView.xaml` / `MainCobaltView.xaml` / `MainWarmView.xaml` — selectable workspace UI styles backed by `Views/WorkspaceController.cs`
 - `Views/PdfViewerWindow.xaml` — in-app WebView2-backed PDF viewer (read-only)
-- `MainWindow.xaml` — main app layout (header, toolbar+stats, search, folder tree, results grid, footer with mode badge)
+- `MainWindow.xaml` — shell host toggling between `WelcomeView` and the active workspace style view
 - `Assets/Icons/` — PNG icon assets registered as WPF `<Resource>` in `xDocHunter.csproj`
 - `Fonts/` — custom TTF fonts bundled as `<Resource>`; referenced via `UiFont` / `MonoFont` dynamic resources
 
@@ -103,9 +111,11 @@ The current mode is shown as a small badge in the footer (`[FILENAME]` / `[CONTE
 - `CommunityToolkit.Mvvm` — source-generator MVVM (`[ObservableProperty]`, `[RelayCommand]`)
 - `Microsoft.Web.WebView2` — embedded PDF viewer control
 
-### Theming
+### Theming & Styles
 
-Two complete ResourceDictionary files (`Themes/DarkTheme.xaml`, `Themes/LightTheme.xaml`) define all colors, button styles, DataGrid styles, and the ToggleSwitch style. Both files must be kept in sync — any style added to one must be added to the other.
+Two complete ResourceDictionary files (`Themes/DarkTheme.xaml`, `Themes/LightTheme.xaml`) define all base colors, button styles, DataGrid styles, custom hover-expanding scrollbars (with `MinThumbTrack` minimum thumb sizing), and the ToggleSwitch style. Both files must be kept in sync — any style added to one must be added to the other.
+
+On top of the base theme (`MergedDictionaries[0]`), `ThemeManager.Apply()` loads a frozen `StylePalettes` overlay dictionary into `MergedDictionaries[1]` for the selected `UiStyle` (`Swiss`, `Cobalt`, or `WarmStudio`), allowing Settings to switch between three distinct visual palettes and workspace layouts (`MainSwissView`, `MainCobaltView`, `MainWarmView`) live without restarting.
 
 ### Built-in PDF viewer
 
@@ -118,6 +128,7 @@ When **Custom PDF mouse controls** is enabled (`customPdfMouseControls` pref), `
 | Key | Default | Description |
 |---|---|---|
 | `theme` | `light` | Dark/light mode |
+| `uiStyle` | `swiss` | Workspace style & palette (`swiss`, `cobalt`, `warm`) |
 | `expandTreeOnLoad` | `true` | Auto-expand folder tree |
 | `includeFilenameInSearch` | `true` | In Content mode, also matches against `name` (FTS5) |
 | `defaultSearchMode` | `Filename` | Pre-selected mode in ScanOptionsDialog |
@@ -131,6 +142,14 @@ When **Custom PDF mouse controls** is enabled (`customPdfMouseControls` pref), `
 - Index database: `%LocalAppData%/xDocHunter/index.db`
 - User preferences: `%LocalAppData%/xDocHunter/prefs.json`
 - WebView2 user-data folder: `%LocalAppData%/xDocHunter/WebView2`
+
+### Post-v1.0.0 Fixes & Improvements (2026-12-11)
+
+- **Multi-style workspace**: Added `StylePalettes`, `MainSwissView`, `MainCobaltView`, `MainWarmView`, `WorkspaceController`, and a live `Style` selector under **Settings -> Appearance**.
+- **Landing & UX polish**: Redesigned `WelcomeView`, unified the command search header with `Ctrl+F` shortcut and mode toggle, moved filter checkmarks inline, made `SettingsDialog` scrollable, added themed `ConfirmDialog` and `CreditsDialog`, and improved `AboutDialog`.
+- **Tree & Scrollbar behavior**: Added folder-follow highlighting in `MainViewModel` / `FolderNode` / views on file row click, refined sidebar tree collapse, and introduced `MinThumbTrack` with hover-expanding scrollbars in `LightTheme.xaml` and `DarkTheme.xaml`.
+- **Detective Mascot Rebrand**: Replaced `app-icon.ico` (`16`–`256px` multi-frame) and `app-icon.png` (`256×256`), updated header/about brand logos across all views, and added the centered logo header in `README.md`.
+- **Tests**: Added `FolderFollowTests.cs`, `MinThumbTrackTests.cs`, `StylePalettesTests.cs`, and expanded `DatabaseTests.cs`.
 
 ## Critical Constraint
 

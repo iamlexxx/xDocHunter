@@ -1,4 +1,4 @@
-﻿using System.IO;
+using System.IO;
 using Microsoft.Data.Sqlite;
 using xDocHunter.Models;
 
@@ -279,6 +279,13 @@ public sealed class Database : IDisposable
         cmd.CommandText = "SELECT COALESCE(SUM(size_bytes), 0) FROM files WHERE is_dir = 0;";
         var v = cmd.ExecuteScalar();
         return v == DBNull.Value || v is null ? 0L : Convert.ToInt64(v);
+    }
+
+    public bool HasExtractedContent()
+    {
+        using var cmd = _conn.CreateCommand();
+        cmd.CommandText = "SELECT 1 FROM files WHERE file_content != '' LIMIT 1;";
+        return cmd.ExecuteScalar() is not null;
     }
 
     public List<(string Directory, int FileCount, long TotalSize)> GetDirectoryAggregates()

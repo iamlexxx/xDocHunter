@@ -1,10 +1,12 @@
-﻿<Window x:Class="xDocHunter.Views.SettingsDialog"
+<Window x:Class="xDocHunter.Views.SettingsDialog"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Settings"
-        Width="420" SizeToContent="Height"
+        Icon="/Assets/Icons/app-icon.png"
+        Width="460" Height="580"
+        MinWidth="400" MinHeight="420"
         WindowStartupLocation="CenterOwner"
-        ResizeMode="NoResize"
+        ResizeMode="CanResize"
         ShowInTaskbar="False"
         Background="{DynamicResource BackgroundBrush}"
         Foreground="{DynamicResource ForegroundBrush}"
@@ -12,191 +14,251 @@
         FontSize="13"
         UseLayoutRounding="True">
 
-    <StackPanel Margin="28,24,28,24">
-        <!-- Title -->
-        <TextBlock Text="Settings" FontSize="20" FontWeight="Bold" Margin="0,0,0,4"/>
-        <TextBlock Text="Customize your xDocHunter experience."
-                   Foreground="{DynamicResource MutedBrush}" FontSize="12"
-                   Margin="0,0,0,24"/>
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
 
-        <!-- APPEARANCE section -->
-        <TextBlock Text="APPEARANCE" FontSize="10" FontWeight="SemiBold"
-                   Foreground="{DynamicResource SubtleBrush}" Margin="0,0,0,12"/>
+        <!-- Scrollable Settings Content -->
+        <ScrollViewer Grid.Row="0"
+                      VerticalScrollBarVisibility="Auto"
+                      HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Margin="24,18,20,20">
 
-        <!-- Dark Mode toggle -->
-        <Border Background="{DynamicResource CardBrush}"
-                BorderBrush="{DynamicResource BorderBrush}"
-                BorderThickness="1" CornerRadius="8"
-                Padding="16,12" Margin="0,0,0,8">
-            <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="Auto"/>
-                </Grid.ColumnDefinitions>
-                <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                    <TextBlock Text="Dark mode" FontWeight="SemiBold" FontSize="13"/>
-                    <TextBlock Text="Use dark color theme"
-                               FontSize="11" Foreground="{DynamicResource SubtleBrush}" Margin="0,2,0,0"/>
-                </StackPanel>
-                <CheckBox x:Name="DarkModeToggle" Grid.Column="1"
-                          VerticalAlignment="Center"
-                          Checked="DarkModeToggle_Changed"
-                          Unchecked="DarkModeToggle_Changed"
-                          Style="{DynamicResource ToggleSwitch}"/>
-            </Grid>
-        </Border>
+                <!-- APPEARANCE section -->
+                <TextBlock Text="APPEARANCE" FontSize="10" FontWeight="SemiBold"
+                           Foreground="{DynamicResource SubtleBrush}" Margin="0,0,0,10"/>
 
-        <!-- BEHAVIOR section -->
-        <TextBlock Text="BEHAVIOR" FontSize="10" FontWeight="SemiBold"
-                   Foreground="{DynamicResource SubtleBrush}" Margin="0,16,0,12"/>
-
-        <!-- Expand tree on load toggle -->
-        <Border Background="{DynamicResource CardBrush}"
-                BorderBrush="{DynamicResource BorderBrush}"
-                BorderThickness="1" CornerRadius="8"
-                Padding="16,12" Margin="0,0,0,8">
-            <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="Auto"/>
-                </Grid.ColumnDefinitions>
-                <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                    <TextBlock Text="Expand folders on load" FontWeight="SemiBold" FontSize="13"/>
-                    <TextBlock Text="Automatically expand all folders in the tree view"
-                               FontSize="11" Foreground="{DynamicResource SubtleBrush}" Margin="0,2,0,0"/>
-                </StackPanel>
-                <CheckBox x:Name="ExpandTreeToggle" Grid.Column="1"
-                          VerticalAlignment="Center"
-                          Checked="ExpandTreeToggle_Changed"
-                          Unchecked="ExpandTreeToggle_Changed"
-                          Style="{DynamicResource ToggleSwitch}"/>
-            </Grid>
-        </Border>
-
-        <!-- SEARCH section -->
-        <TextBlock Text="SEARCH" FontSize="10" FontWeight="SemiBold"
-                   Foreground="{DynamicResource SubtleBrush}" Margin="0,16,0,12"/>
-
-        <!-- Default search mode -->
-        <Border Background="{DynamicResource CardBrush}"
-                BorderBrush="{DynamicResource BorderBrush}"
-                BorderThickness="1" CornerRadius="8"
-                Padding="16,12" Margin="0,0,0,8">
-            <StackPanel>
-                <TextBlock Text="Default search mode" FontWeight="SemiBold" FontSize="13"/>
-                <TextBlock Text="Pre-selected mode in the Scan Options dialog"
-                           FontSize="11" Foreground="{DynamicResource SubtleBrush}" Margin="0,2,0,8"/>
-                <StackPanel Orientation="Horizontal">
-                    <RadioButton x:Name="DefaultModeFilenameRadio" GroupName="DefaultMode"
-                                 Content="Filename" Margin="0,0,16,0"
-                                 Checked="DefaultModeRadio_Changed"/>
-                    <RadioButton x:Name="DefaultModeContentRadio" GroupName="DefaultMode"
-                                 Content="Content"
-                                 Checked="DefaultModeRadio_Changed"/>
-                </StackPanel>
-            </StackPanel>
-        </Border>
-
-        <!-- FILE HANDLING section -->
-        <TextBlock Text="FILE HANDLING" FontSize="10" FontWeight="SemiBold"
-                   Foreground="{DynamicResource SubtleBrush}" Margin="0,16,0,12"/>
-
-        <!-- Built-in PDF viewer toggle -->
-        <Border Background="{DynamicResource CardBrush}"
-                BorderBrush="{DynamicResource BorderBrush}"
-                BorderThickness="1" CornerRadius="8"
-                Padding="16,12" Margin="0,0,0,8">
-            <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="Auto"/>
-                </Grid.ColumnDefinitions>
-                <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                    <TextBlock Text="Open PDFs inside xDocHunter" FontWeight="SemiBold" FontSize="13"/>
-                    <TextBlock Text="View PDFs in a read-only window instead of the default app"
-                               FontSize="11" Foreground="{DynamicResource SubtleBrush}" Margin="0,2,0,0"/>
-                    <TextBlock x:Name="WebView2DownloadLink"
-                               FontSize="11" Foreground="{DynamicResource SubtleBrush}" Margin="0,2,0,0"
-                               Visibility="Collapsed">
-                        <Hyperlink NavigateUri="https://developer.microsoft.com/en-us/microsoft-edge/webview2/"
-                                   RequestNavigate="WebView2Link_RequestNavigate">
-                            Requires WebView2 — download here
-                        </Hyperlink>
-                    </TextBlock>
-                </StackPanel>
-                <CheckBox x:Name="PdfViewerToggle" Grid.Column="1"
-                          VerticalAlignment="Center"
-                          Checked="PdfViewerToggle_Changed"
-                          Unchecked="PdfViewerToggle_Changed"
-                          Style="{DynamicResource ToggleSwitch}"/>
-            </Grid>
-        </Border>
-
-        <!-- Custom PDF mouse controls toggle -->
-        <Border x:Name="PdfMouseControlsCard"
-                Background="{DynamicResource CardBrush}"
-                BorderBrush="{DynamicResource BorderBrush}"
-                BorderThickness="1" CornerRadius="8"
-                Padding="16,12" Margin="0,0,0,8">
-            <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="Auto"/>
-                </Grid.ColumnDefinitions>
-                <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                    <TextBlock Text="Custom PDF mouse controls" FontWeight="SemiBold" FontSize="13"/>
-                    <TextBlock Text="Left click = zoom in · Right click = zoom out · Middle click = pan mode"
-                               FontSize="11" Foreground="{DynamicResource SubtleBrush}" Margin="0,2,0,0"
-                               TextWrapping="Wrap"/>
-                </StackPanel>
-                <CheckBox x:Name="PdfMouseControlsToggle" Grid.Column="1"
-                          VerticalAlignment="Center"
-                          Checked="PdfMouseControlsToggle_Changed"
-                          Unchecked="PdfMouseControlsToggle_Changed"
-                          Style="{DynamicResource ToggleSwitch}"/>
-            </Grid>
-        </Border>
-
-        <!-- DISPLAY section -->
-        <TextBlock Text="DISPLAY" FontSize="10" FontWeight="SemiBold"
-                   Foreground="{DynamicResource SubtleBrush}" Margin="0,16,0,12"/>
-
-        <!-- Trim Path toggle -->
-        <Border Background="{DynamicResource CardBrush}"
-                BorderBrush="{DynamicResource BorderBrush}"
-                BorderThickness="1" CornerRadius="8"
-                Padding="16,12" Margin="0,0,0,8">
-            <StackPanel>
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="Auto"/>
-                    </Grid.ColumnDefinitions>
-                    <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                        <TextBlock Text="Trim path" FontWeight="SemiBold" FontSize="13"/>
-                        <TextBlock Text="Remove a string from displayed file paths"
-                                   FontSize="11" Foreground="{DynamicResource SubtleBrush}" Margin="0,2,0,0"/>
+                <!-- Style selector (Mockups) -->
+                <Border Background="{DynamicResource CardBrush}"
+                        BorderBrush="{DynamicResource BorderBrush}"
+                        BorderThickness="1" CornerRadius="8"
+                        Padding="16,12" Margin="0,0,0,8">
+                    <StackPanel>
+                        <TextBlock Text="Style" FontWeight="SemiBold" FontSize="13"/>
+                        <TextBlock Text="Workspace layout and color palette"
+                                   FontSize="11" Foreground="{DynamicResource SubtleBrush}"
+                                   Margin="0,2,0,10" TextWrapping="Wrap"/>
+                        <ComboBox x:Name="StyleCombo"
+                                  SelectionChanged="StyleCombo_Changed">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,9,0">
+                                            <Ellipse Width="9" Height="9" Fill="{Binding Swatch1}"
+                                                     Stroke="{DynamicResource BorderStrongBrush}" StrokeThickness="0.8" Margin="0,0,2,0"/>
+                                            <Ellipse Width="9" Height="9" Fill="{Binding Swatch2}"
+                                                     Stroke="{DynamicResource BorderStrongBrush}" StrokeThickness="0.8" Margin="0,0,2,0"/>
+                                            <Ellipse Width="9" Height="9" Fill="{Binding Swatch3}"
+                                                     Stroke="{DynamicResource BorderStrongBrush}" StrokeThickness="0.8"/>
+                                        </StackPanel>
+                                        <TextBlock Grid.Column="1" Text="{Binding Name}" FontWeight="SemiBold" FontSize="12.5" VerticalAlignment="Center"/>
+                                        <TextBlock Grid.Column="2" Text="{Binding Description, StringFormat={}  ·  {0}}"
+                                                   FontSize="11" Foreground="{DynamicResource SubtleBrush}"
+                                                   VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                    </Grid>
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
                     </StackPanel>
-                    <CheckBox x:Name="TrimPathToggle" Grid.Column="1"
-                              VerticalAlignment="Center"
-                              Checked="TrimPathToggle_Changed"
-                              Unchecked="TrimPathToggle_Changed"
-                              Style="{DynamicResource ToggleSwitch}"/>
-                </Grid>
-                <TextBox x:Name="TrimPathInput"
-                         Tag="String to remove from paths…"
-                         FontFamily="{DynamicResource MonoFont}"
-                         FontSize="12"
-                         Margin="0,10,0,0"
-                         Visibility="Collapsed"
-                         TextChanged="TrimPathInput_TextChanged"/>
-            </StackPanel>
-        </Border>
+                </Border>
 
-        <!-- Close button -->
-        <Button Content="Close" HorizontalAlignment="Right"
-                Style="{DynamicResource SecondaryButton}"
-                Click="Close_Click" Margin="0,20,0,0"
-                Padding="24,8"/>
-    </StackPanel>
+                <!-- Dark Mode toggle -->
+                <Border Background="{DynamicResource CardBrush}"
+                        BorderBrush="{DynamicResource BorderBrush}"
+                        BorderThickness="1" CornerRadius="8"
+                        Padding="16,12" Margin="0,0,0,8">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,12,0">
+                            <TextBlock Text="Dark mode" FontWeight="SemiBold" FontSize="13"/>
+                            <TextBlock Text="Use dark color theme"
+                                       FontSize="11" Foreground="{DynamicResource SubtleBrush}"
+                                       Margin="0,2,0,0" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <CheckBox x:Name="DarkModeToggle" Grid.Column="1"
+                                  VerticalAlignment="Center"
+                                  Checked="DarkModeToggle_Changed"
+                                  Unchecked="DarkModeToggle_Changed"
+                                  Style="{DynamicResource ToggleSwitch}"/>
+                    </Grid>
+                </Border>
+
+                <!-- BEHAVIOR section -->
+                <TextBlock Text="BEHAVIOR" FontSize="10" FontWeight="SemiBold"
+                           Foreground="{DynamicResource SubtleBrush}" Margin="0,16,0,10"/>
+
+                <!-- Expand tree on load toggle -->
+                <Border Background="{DynamicResource CardBrush}"
+                        BorderBrush="{DynamicResource BorderBrush}"
+                        BorderThickness="1" CornerRadius="8"
+                        Padding="16,12" Margin="0,0,0,8">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,12,0">
+                            <TextBlock Text="Expand folders on load" FontWeight="SemiBold" FontSize="13"/>
+                            <TextBlock Text="Automatically expand all folders in the tree view"
+                                       FontSize="11" Foreground="{DynamicResource SubtleBrush}"
+                                       Margin="0,2,0,0" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <CheckBox x:Name="ExpandTreeToggle" Grid.Column="1"
+                                  VerticalAlignment="Center"
+                                  Checked="ExpandTreeToggle_Changed"
+                                  Unchecked="ExpandTreeToggle_Changed"
+                                  Style="{DynamicResource ToggleSwitch}"/>
+                    </Grid>
+                </Border>
+
+                <!-- SEARCH section -->
+                <TextBlock Text="SEARCH" FontSize="10" FontWeight="SemiBold"
+                           Foreground="{DynamicResource SubtleBrush}" Margin="0,16,0,10"/>
+
+                <!-- Default search mode -->
+                <Border Background="{DynamicResource CardBrush}"
+                        BorderBrush="{DynamicResource BorderBrush}"
+                        BorderThickness="1" CornerRadius="8"
+                        Padding="16,12" Margin="0,0,0,8">
+                    <StackPanel>
+                        <TextBlock Text="Default search mode" FontWeight="SemiBold" FontSize="13"/>
+                        <TextBlock Text="Pre-selected mode in the Scan Options dialog"
+                                   FontSize="11" Foreground="{DynamicResource SubtleBrush}"
+                                   Margin="0,2,0,8" TextWrapping="Wrap"/>
+                        <StackPanel Orientation="Horizontal">
+                            <RadioButton x:Name="DefaultModeFilenameRadio" GroupName="DefaultMode"
+                                         Content="Filename" Margin="0,0,16,0"
+                                         Checked="DefaultModeRadio_Changed"/>
+                            <RadioButton x:Name="DefaultModeContentRadio" GroupName="DefaultMode"
+                                         Content="Content"
+                                         Checked="DefaultModeRadio_Changed"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <!-- FILE HANDLING section -->
+                <TextBlock Text="FILE HANDLING" FontSize="10" FontWeight="SemiBold"
+                           Foreground="{DynamicResource SubtleBrush}" Margin="0,16,0,10"/>
+
+                <!-- Built-in PDF viewer toggle -->
+                <Border Background="{DynamicResource CardBrush}"
+                        BorderBrush="{DynamicResource BorderBrush}"
+                        BorderThickness="1" CornerRadius="8"
+                        Padding="16,12" Margin="0,0,0,8">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,12,0">
+                            <TextBlock Text="Open PDFs inside xDocHunter" FontWeight="SemiBold" FontSize="13"/>
+                            <TextBlock Text="View PDFs in a read-only window instead of the default app"
+                                       FontSize="11" Foreground="{DynamicResource SubtleBrush}"
+                                       Margin="0,2,0,0" TextWrapping="Wrap"/>
+                            <TextBlock x:Name="WebView2DownloadLink"
+                                       FontSize="11" Foreground="{DynamicResource SubtleBrush}" Margin="0,2,0,0"
+                                       Visibility="Collapsed">
+                                <Hyperlink NavigateUri="https://developer.microsoft.com/en-us/microsoft-edge/webview2/"
+                                           Foreground="{DynamicResource PrimaryBrush}"
+                                           RequestNavigate="WebView2Link_RequestNavigate">
+                                    Requires WebView2 — download here
+                                </Hyperlink>
+                            </TextBlock>
+                        </StackPanel>
+                        <CheckBox x:Name="PdfViewerToggle" Grid.Column="1"
+                                  VerticalAlignment="Center"
+                                  Checked="PdfViewerToggle_Changed"
+                                  Unchecked="PdfViewerToggle_Changed"
+                                  Style="{DynamicResource ToggleSwitch}"/>
+                    </Grid>
+                </Border>
+
+                <!-- Custom PDF mouse controls toggle -->
+                <Border x:Name="PdfMouseControlsCard"
+                        Background="{DynamicResource CardBrush}"
+                        BorderBrush="{DynamicResource BorderBrush}"
+                        BorderThickness="1" CornerRadius="8"
+                        Padding="16,12" Margin="0,0,0,8">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,12,0">
+                            <TextBlock Text="Custom PDF mouse controls" FontWeight="SemiBold" FontSize="13"/>
+                            <TextBlock Text="Left click = zoom in · Right click = zoom out · Middle click = pan mode"
+                                       FontSize="11" Foreground="{DynamicResource SubtleBrush}" Margin="0,2,0,0"
+                                       TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <CheckBox x:Name="PdfMouseControlsToggle" Grid.Column="1"
+                                  VerticalAlignment="Center"
+                                  Checked="PdfMouseControlsToggle_Changed"
+                                  Unchecked="PdfMouseControlsToggle_Changed"
+                                  Style="{DynamicResource ToggleSwitch}"/>
+                    </Grid>
+                </Border>
+
+                <!-- DISPLAY section -->
+                <TextBlock Text="DISPLAY" FontSize="10" FontWeight="SemiBold"
+                           Foreground="{DynamicResource SubtleBrush}" Margin="0,16,0,10"/>
+
+                <!-- Trim Path toggle -->
+                <Border Background="{DynamicResource CardBrush}"
+                        BorderBrush="{DynamicResource BorderBrush}"
+                        BorderThickness="1" CornerRadius="8"
+                        Padding="16,12">
+                    <StackPanel>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,12,0">
+                                <TextBlock Text="Trim path" FontWeight="SemiBold" FontSize="13"/>
+                                <TextBlock Text="Remove a string from displayed file paths"
+                                           FontSize="11" Foreground="{DynamicResource SubtleBrush}"
+                                           Margin="0,2,0,0" TextWrapping="Wrap"/>
+                            </StackPanel>
+                            <CheckBox x:Name="TrimPathToggle" Grid.Column="1"
+                                      VerticalAlignment="Center"
+                                      Checked="TrimPathToggle_Changed"
+                                      Unchecked="TrimPathToggle_Changed"
+                                      Style="{DynamicResource ToggleSwitch}"/>
+                        </Grid>
+                        <TextBox x:Name="TrimPathInput"
+                                 Tag="String to remove from paths…"
+                                 FontFamily="{DynamicResource MonoFont}"
+                                 FontSize="12"
+                                 Margin="0,10,0,0"
+                                 Visibility="Collapsed"
+                                 TextChanged="TrimPathInput_TextChanged"/>
+                    </StackPanel>
+                </Border>
+
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- Fixed Footer -->
+        <Border Grid.Row="1"
+                Background="{DynamicResource SurfaceBrush}"
+                BorderBrush="{DynamicResource BorderBrush}"
+                BorderThickness="0,1,0,0"
+                Padding="24,12">
+            <Button Content="Close" HorizontalAlignment="Right"
+                    Style="{DynamicResource SecondaryButton}"
+                    IsCancel="True"
+                    Click="Close_Click"
+                    Padding="24,8"/>
+        </Border>
+    </Grid>
 </Window>

@@ -1,9 +1,10 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.Windows;
 using System.Windows.Navigation;
 using Microsoft.Web.WebView2.Core;
 using xDocHunter.Models;
 using xDocHunter.Services;
+using xDocHunter.Themes;
 
 namespace xDocHunter.Views;
 
@@ -19,6 +20,9 @@ public partial class SettingsDialog : Window
         PdfViewerToggle.IsEnabled = webView2Available;
         WebView2DownloadLink.Visibility = webView2Available ? Visibility.Collapsed : Visibility.Visible;
 
+        StyleCombo.ItemsSource = StylePalettes.AllStyles;
+        StyleCombo.SelectedItem = StylePalettes.AllStyles.FirstOrDefault(s => s.Style == ThemeManager.CurrentStyle)
+                                  ?? StylePalettes.AllStyles[0];
         DarkModeToggle.IsChecked = ThemeManager.IsDark;
         ExpandTreeToggle.IsChecked = ThemeManager.ExpandTreeOnLoad;
         PdfViewerToggle.IsChecked = ThemeManager.UseBuiltInPdfViewer;
@@ -40,6 +44,13 @@ public partial class SettingsDialog : Window
         if (!_initialized) return;
         var mode = DefaultModeContentRadio.IsChecked == true ? SearchMode.Content : SearchMode.Filename;
         ThemeManager.SetDefaultSearchMode(mode);
+    }
+
+    private void StyleCombo_Changed(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+    {
+        if (!_initialized) return;
+        if (StyleCombo.SelectedItem is UiStyleInfo info)
+            ThemeManager.SetStyle(info.Style);
     }
 
     private void DarkModeToggle_Changed(object sender, RoutedEventArgs e)

@@ -1,6 +1,8 @@
-# xDocHunter
-
-A WPF desktop app (.NET 8, win-x64) for indexing and searching files by **name** or **content**.
+<div align="center">
+  <img src="src/xDocHunter/Assets/Icons/app-icon.png" alt="xDocHunter Logo" width="140" />
+  <h1>xDocHunter</h1>
+  <p>A WPF desktop app (.NET 8, win-x64) for indexing and searching files by <strong>name</strong> or <strong>content</strong>.</p>
+</div>
 
 It extracts text from PDFs, Office documents, code files, and 40+ plain-text formats, then stores everything in a local SQLite index for fast full-text search.
 

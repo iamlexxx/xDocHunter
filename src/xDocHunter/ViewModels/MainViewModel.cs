@@ -1,4 +1,4 @@
-﻿using System.Collections.ObjectModel;
+using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.IO;
 using System.Windows;
@@ -14,10 +14,13 @@ namespace xDocHunter.ViewModels;
 public sealed partial class MainViewModel : ObservableObject, IDisposable
 {
     private readonly FileScanner _scanner = new();
-    private readonly Database _db = new();
+    private readonly Database _db;
     private CancellationTokenSource? _scanCts;
     private string? _loadedNfindexPath;
     private string? _nfindexRootPath;
+    private readonly Dictionary<string, FolderNode> _folderNodesByPath = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<FolderNode, FolderNode> _folderParents = new();
+    private FolderNode? _highlightedFolder;
 
     [ObservableProperty] private string? _rootPath;
     [ObservableProperty] private string? _indexedRootPath;
@@ -30,7 +33,6 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     [ObservableProperty] private double _scanDurationSeconds;
     [ObservableProperty] private bool _hasResults;
     [ObservableProperty] private bool _hasNoResults = true;
-    [ObservableProperty] private string _themeIcon = ThemeManager.IsDark ? "☀️" : "🌙";
     [ObservableProperty] private bool _showWelcome = true;
     [ObservableProperty] private bool _showMain;
     [ObservableProperty] private bool _isImporting;
@@ -41,29 +43,115 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     [ObservableProperty] private SearchMode _currentSearchMode = ThemeManager.DefaultSearchMode;
 
     public string SearchModeDisplay => CurrentSearchMode == SearchMode.Content ? "CONTENT" : "FILENAME";
-    partial void OnCurrentSearchModeChanged(SearchMode value) => OnPropertyChanged(nameof(SearchModeDisplay));
+    public bool IsFilenameMode => CurrentSearchMode == SearchMode.Filename;
+    public bool IsContentMode => CurrentSearchMode == SearchMode.Content;
+    public string SearchPlaceholder => CurrentSearchMode == SearchMode.Content
+        ? "Search indexed file contents & names… (Ctrl+F)"
+        : "Search indexed files by name… (Ctrl+F)";
+    public string SearchModeTooltip => CurrentSearchMode == SearchMode.Content
+        ? "Content mode — click to switch to Filename mode"
+        : "Filename mode — click to switch to Content mode";
+
+    partial void OnCurrentSearchModeChanged(SearchMode value)
+    {
+        OnPropertyChanged(nameof(SearchModeDisplay));
+        OnPropertyChanged(nameof(IsFilenameMode));
+        OnPropertyChanged(nameof(IsContentMode));
+        OnPropertyChanged(nameof(SearchPlaceholder));
+        OnPropertyChanged(nameof(SearchModeTooltip));
+    }
 
     public ObservableCollection<FileEntry> Results { get; } = new();
     public ObservableCollection<FolderNode> FolderTree { get; } = new();
     public ObservableCollection<ExtensionFilter> ExtensionFilters { get; } = new();
+    public ObservableCollection<ExtensionFilter> QuickExtensionFilters { get; } = new();
     public ObservableCollection<RecentIndexFile> RecentFiles { get; } = new();
 
     public bool HasRecentFiles => RecentFiles.Count > 0;
+    public string RecentCountDisplay => RecentFiles.Count == 1 ? "1 saved" : $"{RecentFiles.Count} saved";
+    public bool ShowWelcomeRecent => !IsScanning && !IsImporting && HasRecentFiles;
+    public bool ShowWelcomeEmpty => !IsScanning && !IsImporting && !HasRecentFiles;
     public bool IsIndexFromFile => _loadedNfindexPath != null;
     public string SaveButtonLabel => IsIndexFromFile ? "Update Index" : "Save Index";
 
     [ObservableProperty] private FolderNode? _selectedFolder;
     [ObservableProperty] private string? _filterFolderPath;
     [ObservableProperty] private string _extensionFilterDisplay = string.Empty;
+    [ObservableProperty] private FileEntry? _selectedResult;
+    [ObservableProperty] private string _highlightedFolderName = string.Empty;
+
+    public bool HasHighlightedFolder => !string.IsNullOrEmpty(HighlightedFolderName);
+    partial void OnHighlightedFolderNameChanged(string value) => OnPropertyChanged(nameof(HasHighlightedFolder));
+
+    public bool HasSelectedResult => SelectedResult is not null;
+    public string SelectedResultPathOrStatus => SelectedResult?.FullPath ?? StatusText;
+    public string SelectedResultDirectoryCrumbs
+    {
+        get
+        {
+            if (SelectedResult is null) return string.Empty;
+            var dir = SelectedResult.IsDirectory
+                ? SelectedResult.Directory
+                : SelectedResult.Directory;
+            if (string.IsNullOrWhiteSpace(dir)) return string.Empty;
+            var parts = dir.Split(new[] { Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar }, StringSplitOptions.RemoveEmptyEntries);
+            return parts.Length == 0 ? string.Empty : string.Join("  ›  ", parts) + "  ›  ";
+        }
+    }
+    public string SelectedResultNameDisplay => SelectedResult?.Name ?? "Select a file or folder to inspect or open";
+
+    partial void OnSelectedResultChanged(FileEntry? value)
+    {
+        OnPropertyChanged(nameof(HasSelectedResult));
+        OnPropertyChanged(nameof(SelectedResultPathOrStatus));
+        OnPropertyChanged(nameof(SelectedResultDirectoryCrumbs));
+        OnPropertyChanged(nameof(SelectedResultNameDisplay));
+    }
+
+    partial void OnStatusTextChanged(string value)
+    {
+        if (SelectedResult is null)
+            OnPropertyChanged(nameof(SelectedResultPathOrStatus));
+    }
 
     public bool HasSearchText => !string.IsNullOrEmpty(SearchText);
-    public bool HasExtensionFilter => ExtensionFilters.Any(e => e.IsSelected);
+    public int ActiveFilterCount => ExtensionFilters.Count(e => e.IsSelected);
+    public bool HasExtensionFilter => ActiveFilterCount > 0;
+    public string FilterButtonLabel => ActiveFilterCount > 0 ? $"Filter ({ActiveFilterCount})" : "Filter";
+    public string ResultsCountDisplay => IndexedCount == 0 ? string.Empty : $"Showing {Results.Count:N0} of {IndexedCount:N0}";
+    public string ConciseCountDisplay => IndexedCount == 0
+        ? string.Empty
+        : Results.Count == IndexedCount ? $"{IndexedCount:N0} shown" : $"{Results.Count:N0} of {IndexedCount:N0} shown";
 
     public bool HasFolderFilter => !string.IsNullOrEmpty(FilterFolderPath);
     partial void OnFilterFolderPathChanged(string? value) => OnPropertyChanged(nameof(HasFolderFilter));
 
-    public MainViewModel()
+    public MainViewModel() : this(new Database()) { }
+
+    public MainViewModel(Database db)
     {
+        _db = db ?? throw new ArgumentNullException(nameof(db));
+        Results.CollectionChanged += (_, _) =>
+        {
+            OnPropertyChanged(nameof(ResultsCountDisplay));
+            OnPropertyChanged(nameof(ConciseCountDisplay));
+        };
+        FolderTree.CollectionChanged += (_, e) =>
+        {
+            if (e.Action == System.Collections.Specialized.NotifyCollectionChangedAction.Reset)
+            {
+                ClearHighlightedFolder();
+                _folderNodesByPath.Clear();
+                _folderParents.Clear();
+            }
+        };
+        RecentFiles.CollectionChanged += (_, _) =>
+        {
+            OnPropertyChanged(nameof(HasRecentFiles));
+            OnPropertyChanged(nameof(RecentCountDisplay));
+            OnPropertyChanged(nameof(ShowWelcomeRecent));
+            OnPropertyChanged(nameof(ShowWelcomeEmpty));
+        };
         IndexedCount = _db.Count();
         TotalSize = _db.TotalSize();
         BuildFolderTree();
@@ -101,6 +189,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         return $"{size:0.##} {units[u]}";
     }
 
+    partial void OnIndexedCountChanged(long value) => OnPropertyChanged(nameof(ResultsCountDisplay));
     partial void OnTotalSizeChanged(long value) => OnPropertyChanged(nameof(TotalSizeDisplay));
     partial void OnScanDurationSecondsChanged(double value) => OnPropertyChanged(nameof(ScanDurationDisplay));
     partial void OnIndexedRootPathChanged(string? value) => OnPropertyChanged(nameof(RootDisplay));
@@ -128,7 +217,12 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
         var dialog = new ScanOptionsDialog(CurrentSearchMode) { Owner = Application.Current.MainWindow };
         if (dialog.ShowDialog() != true || dialog.Result is null) return;
-        var filter = dialog.Result;
+        await ExecuteFolderScanAsync(folderDlg.FolderName, dialog.Result);
+    }
+
+    private async Task ExecuteFolderScanAsync(string rootPath, ScanFilterOptions filter)
+    {
+        RootPath = rootPath;
         CurrentSearchMode = filter.Mode;
 
         _scanCts = new CancellationTokenSource();
@@ -139,14 +233,13 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         var sw = System.Diagnostics.Stopwatch.StartNew();
         var modeLabel = filter.Mode == SearchMode.Content ? "content" : "filename";
         StatusText = filter.ScanAll
-            ? $"Scanning {RootPath} ({modeLabel} mode)..."
-            : $"Scanning {RootPath} ({filter.AllowedExtensions.Count} extensions, {modeLabel} mode)...";
+            ? $"Scanning {rootPath} ({modeLabel} mode)..."
+            : $"Scanning {rootPath} ({filter.AllowedExtensions.Count} extensions, {modeLabel} mode)...";
 
         try
         {
             SetLoadedNfindex(null, null);
             _db.ClearAll();
-            var rootPath = RootPath;
 
             var progress = new Progress<ScanProgress>(p =>
             {
@@ -200,6 +293,54 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     }
 
     [RelayCommand]
+    private Task SetSearchModeAsync(SearchMode targetMode)
+        => CurrentSearchMode == targetMode ? Task.CompletedTask : ToggleSearchModeAsync();
+
+    [RelayCommand]
+    private async Task ToggleSearchModeAsync()
+    {
+        if (IsBusy || IsScanning || IsImporting) return;
+
+        if (CurrentSearchMode == SearchMode.Content)
+        {
+            CurrentSearchMode = SearchMode.Filename;
+            RefreshResults();
+            StatusText = $"Filename mode — {Results.Count:N0} shown  •  {IndexedCount:N0} indexed";
+            return;
+        }
+
+        if (_db.HasExtractedContent())
+        {
+            CurrentSearchMode = SearchMode.Content;
+            RefreshResults();
+            StatusText = $"Content mode — {Results.Count:N0} shown  •  {IndexedCount:N0} indexed";
+            return;
+        }
+
+        var rescanRoot = !string.IsNullOrEmpty(_nfindexRootPath) ? _nfindexRootPath : IndexedRootPath;
+        if (!string.IsNullOrEmpty(rescanRoot) && Directory.Exists(rescanRoot))
+        {
+            var confirm = new ConfirmDialog(
+                title: "Switch to Content Mode",
+                message: "The current index only contains filenames (no extracted file contents). Re-scan this folder in Content mode so you can search inside documents?",
+                detailPath: rescanRoot,
+                confirmText: "Re-scan")
+            {
+                Owner = Application.Current.MainWindow
+            };
+
+            if (confirm.ShowDialog() != true) return;
+
+            var dialog = new ScanOptionsDialog(SearchMode.Content) { Owner = Application.Current.MainWindow };
+            if (dialog.ShowDialog() != true || dialog.Result is null) return;
+            await ExecuteFolderScanAsync(rescanRoot, dialog.Result);
+            return;
+        }
+
+        StatusText = "This index was built in Filename mode and has no extracted text to search.";
+    }
+
+    [RelayCommand]
     private void Cancel() => _scanCts?.Cancel();
 
     [RelayCommand]
@@ -209,8 +350,13 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         {
             _db.ClearAll();
             Results.Clear();
+            SelectedResult = null;
+            ClearHighlightedFolder();
             FolderTree.Clear();
+            _folderNodesByPath.Clear();
+            _folderParents.Clear();
             ExtensionFilters.Clear();
+            QuickExtensionFilters.Clear();
             ExtensionFilterDisplay = string.Empty;
             FilterFolderPath = null;
             IndexedCount = 0;
@@ -223,6 +369,10 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             HasNoResults = true;
             ShowMain = false;
             ShowWelcome = true;
+            OnPropertyChanged(nameof(ActiveFilterCount));
+            OnPropertyChanged(nameof(HasExtensionFilter));
+            OnPropertyChanged(nameof(FilterButtonLabel));
+            OnPropertyChanged(nameof(ResultsCountDisplay));
             StatusText = "Index cleared.";
         }
         catch (Exception ex) { StatusText = "Clear failed: " + ex.Message; }
@@ -396,7 +546,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     {
         var dlg = new SettingsDialog { Owner = Application.Current.MainWindow };
         dlg.ShowDialog();
-        ThemeIcon = ThemeManager.IsDark ? "☀️" : "🌙";
+        OnPropertyChanged(nameof(SearchPlaceholder));
         RefreshResults();
     }
 
@@ -552,7 +702,17 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         RefreshResults();
     }
 
-    partial void OnIsScanningChanged(bool value) => ScanCommand.NotifyCanExecuteChanged();
+    partial void OnIsScanningChanged(bool value)
+    {
+        ScanCommand.NotifyCanExecuteChanged();
+        OnPropertyChanged(nameof(ShowWelcomeRecent));
+        OnPropertyChanged(nameof(ShowWelcomeEmpty));
+    }
+    partial void OnIsImportingChanged(bool value)
+    {
+        OnPropertyChanged(nameof(ShowWelcomeRecent));
+        OnPropertyChanged(nameof(ShowWelcomeEmpty));
+    }
     partial void OnRootPathChanged(string? value) => ScanCommand.NotifyCanExecuteChanged();
 
     private void RefreshResults()
@@ -563,6 +723,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
         var trimEnabled = ThemeManager.TrimPathEnabled;
         var trimValue = ThemeManager.TrimPathValue;
+        var rootNormalized = !string.IsNullOrWhiteSpace(IndexedRootPath) && Path.IsPathRooted(IndexedRootPath)
+            ? NormalizeDirPath(IndexedRootPath!)
+            : null;
 
         Results.Clear();
         foreach (var item in list)
@@ -570,17 +733,41 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             item.FullPathDisplay = trimEnabled && !string.IsNullOrEmpty(trimValue)
                 ? item.FullPath.Replace(trimValue, "", StringComparison.OrdinalIgnoreCase)
                 : item.FullPath;
+            item.DirectoryDisplay = ComputeDirectoryDisplay(item.Directory, trimEnabled, trimValue, rootNormalized);
             Results.Add(item);
         }
         HasResults = Results.Count > 0;
         HasNoResults = Results.Count == 0;
+        OnPropertyChanged(nameof(ResultsCountDisplay));
+        OnPropertyChanged(nameof(ConciseCountDisplay));
         if (!IsScanning)
             StatusText = $"{Results.Count:N0} shown  •  {IndexedCount:N0} indexed";
+    }
+
+    private static string ComputeDirectoryDisplay(string directory, bool trimEnabled, string trimValue, string? rootNormalized)
+    {
+        if (trimEnabled && !string.IsNullOrEmpty(trimValue))
+            return directory.Replace(trimValue, "", StringComparison.OrdinalIgnoreCase);
+
+        if (!string.IsNullOrEmpty(rootNormalized))
+        {
+            var dirNorm = NormalizeDirPath(directory);
+            if (string.Equals(dirNorm, rootNormalized, StringComparison.OrdinalIgnoreCase))
+                return ".";
+            var prefix = rootNormalized.EndsWith(Path.DirectorySeparatorChar)
+                ? rootNormalized
+                : rootNormalized + Path.DirectorySeparatorChar;
+            if (dirNorm.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+                return dirNorm[prefix.Length..];
+        }
+
+        return directory;
     }
 
     [RelayCommand]
     private void SelectFolder(FolderNode? node)
     {
+        ClearHighlightedFolder();
         if (node is null)
         {
             FilterFolderPath = null;
@@ -591,6 +778,113 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             node.IsSelected = true;
         }
         RefreshResults();
+    }
+
+    public void ClearHighlightedFolder()
+    {
+        if (_highlightedFolder is not null)
+        {
+            _highlightedFolder.IsHighlighted = false;
+            _highlightedFolder = null;
+        }
+        HighlightedFolderName = string.Empty;
+    }
+
+    public IReadOnlyList<FolderNode> LocateFolderForEntry(FileEntry? entry)
+    {
+        SelectedResult = entry;
+        ClearHighlightedFolder();
+        if (entry is null || FolderTree.Count == 0)
+            return Array.Empty<FolderNode>();
+
+        var target = FindBestFolderNode(entry.IsDirectory ? entry.FullPath : entry.Directory);
+        if (target is null && entry.IsDirectory && !string.IsNullOrWhiteSpace(entry.Directory))
+            target = FindBestFolderNode(entry.Directory);
+
+        if (target is null)
+            return Array.Empty<FolderNode>();
+
+        var chain = BuildChainToNode(target);
+        for (int i = 0; i < chain.Count - 1; i++)
+            chain[i].IsExpanded = true;
+
+        target.IsHighlighted = true;
+        _highlightedFolder = target;
+        HighlightedFolderName = target.Name;
+        return chain;
+    }
+
+    private FolderNode? FindBestFolderNode(string? path)
+    {
+        if (string.IsNullOrWhiteSpace(path)) return null;
+
+        var current = NormalizeDirPath(path);
+        while (!string.IsNullOrEmpty(current))
+        {
+            if (_folderNodesByPath.TryGetValue(current, out var node))
+                return node;
+
+            var parent = Path.GetDirectoryName(current);
+            if (string.IsNullOrEmpty(parent) || string.Equals(parent, current, StringComparison.OrdinalIgnoreCase))
+                break;
+            current = NormalizeDirPath(parent);
+        }
+
+        // Fallback when FolderTree was populated outside BuildFolderTree (e.g. unit/render harness).
+        var targetNorm = NormalizeDirPath(path);
+        return FindNodeRecursive(FolderTree, targetNorm);
+    }
+
+    private static FolderNode? FindNodeRecursive(IEnumerable<FolderNode> nodes, string normalizedPath)
+    {
+        foreach (var node in nodes)
+        {
+            if (string.Equals(NormalizeDirPath(node.Path), normalizedPath, StringComparison.OrdinalIgnoreCase))
+                return node;
+            var child = FindNodeRecursive(node.Children, normalizedPath);
+            if (child is not null) return child;
+        }
+        return null;
+    }
+
+    private List<FolderNode> BuildChainToNode(FolderNode target)
+    {
+        if (_folderParents.Count > 0 || FolderTree.Contains(target))
+        {
+            var chain = new List<FolderNode>();
+            var cur = target;
+            while (cur is not null)
+            {
+                chain.Add(cur);
+                if (!_folderParents.TryGetValue(cur, out cur))
+                    break;
+            }
+            chain.Reverse();
+            if (chain.Count > 0 && FolderTree.Contains(chain[0]))
+                return chain;
+        }
+
+        var fallback = new List<FolderNode>();
+        TryBuildPathRecursive(FolderTree, target, fallback);
+        return fallback;
+    }
+
+    private static bool TryBuildPathRecursive(IEnumerable<FolderNode> nodes, FolderNode target, List<FolderNode> path)
+    {
+        foreach (var node in nodes)
+        {
+            path.Add(node);
+            if (ReferenceEquals(node, target) || TryBuildPathRecursive(node.Children, target, path))
+                return true;
+            path.RemoveAt(path.Count - 1);
+        }
+        return false;
+    }
+
+    private static string NormalizeDirPath(string path)
+    {
+        var trimmed = path.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        return trimmed.Length == 2 && trimmed[1] == ':' ? trimmed + Path.DirectorySeparatorChar : trimmed;
     }
 
     [RelayCommand]
@@ -605,7 +899,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private void ApplyExtensionFilter()
     {
+        OnPropertyChanged(nameof(ActiveFilterCount));
         OnPropertyChanged(nameof(HasExtensionFilter));
+        OnPropertyChanged(nameof(FilterButtonLabel));
         var selected = ExtensionFilters.Where(e => e.IsSelected).ToList();
         ExtensionFilterDisplay = selected.Count == 0
             ? string.Empty
@@ -618,35 +914,56 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     {
         foreach (var ef in ExtensionFilters) ef.IsSelected = false;
         ExtensionFilterDisplay = string.Empty;
+        OnPropertyChanged(nameof(ActiveFilterCount));
         OnPropertyChanged(nameof(HasExtensionFilter));
+        OnPropertyChanged(nameof(FilterButtonLabel));
         RefreshResults();
+    }
+
+    [RelayCommand]
+    private void ToggleQuickFilter(ExtensionFilter? filter)
+    {
+        if (filter is null) return;
+        filter.IsSelected = !filter.IsSelected;
+        ApplyExtensionFilter();
     }
 
     private void BuildExtensionFilters()
     {
         ExtensionFilters.Clear();
+        QuickExtensionFilters.Clear();
         foreach (var (ext, count) in _db.GetDistinctExtensions())
-            ExtensionFilters.Add(new ExtensionFilter { Extension = ext, Count = count });
+        {
+            var ef = new ExtensionFilter { Extension = ext, Count = count };
+            ExtensionFilters.Add(ef);
+            if (QuickExtensionFilters.Count < 5)
+                QuickExtensionFilters.Add(ef);
+        }
         ExtensionFilterDisplay = string.Empty;
+        OnPropertyChanged(nameof(ActiveFilterCount));
         OnPropertyChanged(nameof(HasExtensionFilter));
+        OnPropertyChanged(nameof(FilterButtonLabel));
     }
 
     private void BuildFolderTree()
     {
+        ClearHighlightedFolder();
         FolderTree.Clear();
+        _folderNodesByPath.Clear();
+        _folderParents.Clear();
         var aggregates = _db.GetDirectoryAggregates();
         if (aggregates.Count == 0) return;
 
-        var nodes = new Dictionary<string, FolderNode>(StringComparer.OrdinalIgnoreCase);
-        var sep = System.IO.Path.DirectorySeparatorChar;
+        var nodes = _folderNodesByPath;
 
         FolderNode GetOrCreate(string path)
         {
-            if (nodes.TryGetValue(path, out var n)) return n;
-            var name = System.IO.Path.GetFileName(path);
-            if (string.IsNullOrEmpty(name)) name = path; // drive root like "C:\"
-            n = new FolderNode { Path = path, Name = name };
-            nodes[path] = n;
+            var key = NormalizeDirPath(path);
+            if (nodes.TryGetValue(key, out var n)) return n;
+            var name = Path.GetFileName(key);
+            if (string.IsNullOrEmpty(name)) name = key; // drive root like "C:\"
+            n = new FolderNode { Path = key, Name = name };
+            nodes[key] = n;
             return n;
         }
 
@@ -657,15 +974,18 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             node.TotalSize += totalSize;
 
             // Walk up to the root, linking parents.
-            var current = dir;
+            var current = NormalizeDirPath(dir);
             while (true)
             {
-                var parent = System.IO.Path.GetDirectoryName(current);
+                var parent = Path.GetDirectoryName(current);
                 if (string.IsNullOrEmpty(parent) || parent == current) break;
                 var parentNode = GetOrCreate(parent);
                 var childNode = nodes[current];
                 if (!parentNode.Children.Contains(childNode))
+                {
                     parentNode.Children.Add(childNode);
+                    _folderParents[childNode] = parentNode;
+                }
                 current = parent;
             }
         }

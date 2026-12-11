@@ -332,4 +332,25 @@ public class DatabaseTests : IDisposable
         var results = _db.Search(null, limit: 5, mode: SearchMode.Filename);
         Assert.Equal(5, results.Count);
     }
+
+    // ── HasExtractedContent ───────────────────────────────────────────────────
+
+    [Fact]
+    public async Task HasExtractedContent_FilenameOnly_ReturnsFalse()
+    {
+        await Insert(
+            MakeFile(@"C:\a\f.txt", "f.txt", @"C:\a", ".txt", content: ""),
+            MakeFile(@"C:\a", "a", @"C:\", "", isDir: true)
+        );
+        Assert.False(_db.HasExtractedContent());
+    }
+
+    [Fact]
+    public async Task HasExtractedContent_WithContent_ReturnsTrue()
+    {
+        await Insert(
+            MakeFile(@"C:\a\f.txt", "f.txt", @"C:\a", ".txt", content: "hello world")
+        );
+        Assert.True(_db.HasExtractedContent());
+    }
 }

@@ -1,4 +1,4 @@
-﻿using System.Collections.ObjectModel;
+using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace xDocHunter.Models;
@@ -12,6 +12,7 @@ public sealed partial class FolderNode : ObservableObject
     [ObservableProperty] private long _totalSize;
     [ObservableProperty] private bool _isExpanded;
     [ObservableProperty] private bool _isSelected;
+    [ObservableProperty] private bool _isHighlighted;
 
     public ObservableCollection<FolderNode> Children { get; } = new();
 

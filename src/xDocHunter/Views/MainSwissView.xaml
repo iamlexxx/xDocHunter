@@ -1,0 +1,592 @@
+<UserControl x:Class="xDocHunter.Views.MainSwissView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:models="clr-namespace:xDocHunter.Models"
+             Background="{DynamicResource BackgroundBrush}"
+             Foreground="{DynamicResource ForegroundBrush}">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- BAND 1: Unified Header + Command Search (52px) -->
+        <Border Grid.Row="0" Background="{DynamicResource SurfaceBrush}"
+                BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1"
+                Height="52" Padding="14,0">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <!-- Brand + Root Tag -->
+                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,14,0">
+                    <Image Source="/Assets/Icons/app-icon.png"
+                           Width="32" Height="32" Margin="0,0,9,0"
+                           VerticalAlignment="Center"
+                           RenderOptions.BitmapScalingMode="HighQuality"/>
+                    <TextBlock Text="xDocHunter" FontSize="14.5" FontWeight="Bold" VerticalAlignment="Center"
+                               Foreground="{DynamicResource ForegroundBrush}" Margin="0,0,10,0"/>
+                    <Border Background="{DynamicResource SecondaryBrush}"
+                            BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
+                            CornerRadius="6" Padding="8,3" MaxWidth="190" VerticalAlignment="Center"
+                            ToolTip="{Binding RootDisplay}">
+                        <TextBlock Text="{Binding RootDisplay}" FontFamily="{DynamicResource MonoFont}"
+                                   FontSize="11" Foreground="{DynamicResource MutedBrush}"
+                                   TextTrimming="CharacterEllipsis"/>
+                    </Border>
+                </StackPanel>
+
+                <!-- Focal Command Search Bar -->
+                <Border Grid.Column="1" Style="{DynamicResource SearchContainer}"
+                        Background="{DynamicResource BackgroundBrush}"
+                        CornerRadius="8" Height="36" MaxWidth="640"
+                        Padding="10,0,6,0" VerticalAlignment="Center">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <Path Grid.Column="0"
+                              Data="M11,4 A7,7 0 1,0 11,18 A7,7 0 1,0 11,4 M16,16 L20.5,20.5"
+                              Stroke="{DynamicResource PrimaryBrush}"
+                              StrokeThickness="1.8"
+                              StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                              Width="14" Height="14" Stretch="Uniform"
+                              VerticalAlignment="Center" Margin="0,0,8,0"/>
+                        <TextBox x:Name="SearchBox" Grid.Column="1"
+                                 Style="{DynamicResource BorderlessTextBox}"
+                                 Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged, Delay=150}"
+                                 Tag="Search indexed files or contents…"
+                                 FontFamily="{DynamicResource MonoFont}" FontSize="12"
+                                 VerticalContentAlignment="Center"/>
+                        <Button Grid.Column="2" Style="{DynamicResource GhostButton}"
+                                Command="{Binding ClearSearchCommand}"
+                                Visibility="{Binding HasSearchText, Converter={StaticResource BoolToVis}}"
+                                Padding="6,4" VerticalAlignment="Center" Margin="2,0" ToolTip="Clear search (Esc)">
+                            <Path Data="M 0 0 L 8 8 M 8 0 L 0 8"
+                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                  StrokeThickness="1.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                        </Button>
+                        <Border Grid.Column="3" Background="{DynamicResource SurfaceBrush}"
+                                BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
+                                CornerRadius="4" Padding="5,1" VerticalAlignment="Center" Margin="0,0,8,0"
+                                Visibility="{Binding HasSearchText, Converter={StaticResource InverseBoolToVis}}">
+                            <TextBlock Text="Ctrl+F" FontFamily="{DynamicResource MonoFont}"
+                                       FontSize="10" Foreground="{DynamicResource SubtleBrush}"/>
+                        </Border>
+
+                        <!-- Segmented Filename | Content Toggle -->
+                        <Border Grid.Column="4" Background="{DynamicResource SecondaryBrush}"
+                                BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
+                                CornerRadius="6" Padding="2" VerticalAlignment="Center">
+                            <StackPanel Orientation="Horizontal">
+                                <Button Command="{Binding SetSearchModeCommand}"
+                                        CommandParameter="{x:Static models:SearchMode.Filename}"
+                                        Cursor="Hand" FocusVisualStyle="{x:Null}">
+                                    <Button.Template>
+                                        <ControlTemplate TargetType="Button">
+                                            <Border x:Name="seg" CornerRadius="4" Padding="8,3" Background="Transparent">
+                                                <TextBlock x:Name="txt" Text="Filename" FontSize="11" FontWeight="Medium"
+                                                           Foreground="{DynamicResource SubtleBrush}"/>
+                                            </Border>
+                                            <ControlTemplate.Triggers>
+                                                <DataTrigger Binding="{Binding IsFilenameMode}" Value="True">
+                                                    <Setter TargetName="seg" Property="Background" Value="{DynamicResource SurfaceBrush}"/>
+                                                    <Setter TargetName="txt" Property="Foreground" Value="{DynamicResource PrimaryBrush}"/>
+                                                    <Setter TargetName="txt" Property="FontWeight" Value="SemiBold"/>
+                                                </DataTrigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Button.Template>
+                                </Button>
+                                <Button Command="{Binding SetSearchModeCommand}"
+                                        CommandParameter="{x:Static models:SearchMode.Content}"
+                                        Cursor="Hand" FocusVisualStyle="{x:Null}">
+                                    <Button.Template>
+                                        <ControlTemplate TargetType="Button">
+                                            <Border x:Name="seg" CornerRadius="4" Padding="8,3" Background="Transparent">
+                                                <TextBlock x:Name="txt" Text="Content" FontSize="11" FontWeight="Medium"
+                                                           Foreground="{DynamicResource SubtleBrush}"/>
+                                            </Border>
+                                            <ControlTemplate.Triggers>
+                                                <DataTrigger Binding="{Binding IsContentMode}" Value="True">
+                                                    <Setter TargetName="seg" Property="Background" Value="{DynamicResource SurfaceBrush}"/>
+                                                    <Setter TargetName="txt" Property="Foreground" Value="{DynamicResource PrimaryBrush}"/>
+                                                    <Setter TargetName="txt" Property="FontWeight" Value="SemiBold"/>
+                                                </DataTrigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Button.Template>
+                                </Button>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Grid.Column="5" Width="1" Height="16" Background="{DynamicResource BorderBrush}"
+                                VerticalAlignment="Center" Margin="6,0,4,0"/>
+
+                        <Button Grid.Column="6" x:Name="FilterButton" Style="{DynamicResource GhostButton}"
+                                Click="FilterButton_Click" Padding="7,4" VerticalAlignment="Center"
+                                ToolTip="Filter by file type">
+                            <StackPanel Orientation="Horizontal">
+                                <Path Data="M3,4H21L14,12.5V19L10,21V12.5Z"
+                                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                      StrokeThickness="1.6" StrokeLineJoin="Round"
+                                      Width="11" Height="11" Stretch="Uniform" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                                <TextBlock Text="{Binding FilterButtonLabel}" FontSize="11.5" FontWeight="Medium" VerticalAlignment="Center"/>
+                            </StackPanel>
+                            <Button.ContextMenu>
+                                <ContextMenu ItemsSource="{Binding ExtensionFilters}" MaxWidth="320" MaxHeight="400">
+                                    <ContextMenu.ItemContainerStyle>
+                                        <Style TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}">
+                                            <Setter Property="Header" Value="{Binding Display}"/>
+                                            <Setter Property="IsCheckable" Value="True"/>
+                                            <Setter Property="IsChecked" Value="{Binding IsSelected, Mode=TwoWay}"/>
+                                            <Setter Property="StaysOpenOnClick" Value="True"/>
+                                        </Style>
+                                    </ContextMenu.ItemContainerStyle>
+                                </ContextMenu>
+                            </Button.ContextMenu>
+                        </Button>
+                    </Grid>
+                </Border>
+
+                <!-- Right Utilities -->
+                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="14,0,0,0">
+                    <Button Style="{DynamicResource GhostButton}" Command="{Binding ClearCommand}"
+                            Padding="8,5" ToolTip="New Session" Margin="0,0,2,0">
+                        <TextBlock Text="New Session" FontSize="12"/>
+                    </Button>
+                    <Button Style="{DynamicResource GhostButton}" Command="{Binding OpenSettingsCommand}"
+                            Padding="7,5" ToolTip="Settings" Margin="0,0,2,0">
+                        <Path Data="M12,15.5A3.5,3.5 0 0,1 8.5,12A3.5,3.5 0 0,1 12,8.5A3.5,3.5 0 0,1 15.5,12A3.5,3.5 0 0,1 12,15.5M19.43,12.97C19.47,12.65 19.5,12.33 19.5,12C19.5,11.67 19.47,11.34 19.43,11L21.54,9.37C21.73,9.22 21.78,8.95 21.66,8.73L19.66,5.27C19.54,5.05 19.27,4.96 19.05,5.05L16.56,6.05C16.04,5.66 15.5,5.32 14.87,5.07L14.5,2.42C14.46,2.18 14.25,2 14,2H10C9.75,2 9.54,2.18 9.5,2.42L9.13,5.07C8.5,5.32 7.96,5.66 7.44,6.05L4.95,5.05C4.73,4.96 4.46,5.05 4.34,5.27L2.34,8.73C2.21,8.95 2.27,9.22 2.46,9.37L4.57,11C4.53,11.34 4.5,11.67 4.5,12C4.5,12.33 4.53,12.65 4.57,12.97L2.46,14.63C2.27,14.78 2.21,15.05 2.34,15.27L4.34,18.73C4.46,18.95 4.73,19.03 4.95,18.95L7.44,17.94C7.96,18.34 8.5,18.68 9.13,18.93L9.5,21.58C9.54,21.82 9.75,22 10,22H14C14.25,22 14.46,21.82 14.5,21.58L14.87,18.93C15.5,18.67 16.04,18.34 16.56,17.94L19.05,18.95C19.27,19.03 19.54,18.95 19.66,18.73L21.66,15.27C21.78,15.05 21.73,14.78 21.54,14.63L19.43,12.97Z"
+                              Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                              Width="15" Height="15" Stretch="Uniform"/>
+                    </Button>
+                    <Button Style="{DynamicResource GhostButton}" Command="{Binding OpenAboutCommand}"
+                            Padding="7,5" ToolTip="About xDocHunter">
+                        <Grid Width="15" Height="15">
+                            <Ellipse Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.6"/>
+                            <Ellipse Width="1.8" Height="1.8" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                     VerticalAlignment="Top" HorizontalAlignment="Center" Margin="0,3.5,0,0"/>
+                            <Rectangle Width="1.7" Height="5" RadiusX="0.8" RadiusY="0.8"
+                                       Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                       VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,3.2"/>
+                        </Grid>
+                    </Button>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- BAND 2: Slim Action + Active Filters + Single-Source Telemetry Strip (40px) -->
+        <Border Grid.Row="1" Background="{DynamicResource HeaderRowBrush}"
+                BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1"
+                MinHeight="40" Padding="14,5">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                    <!-- Folders Toggle Pill -->
+                    <Button Command="{Binding ToggleTreeCommand}" Cursor="Hand" FocusVisualStyle="{x:Null}" Margin="0,0,8,0">
+                        <Button.Style>
+                            <Style TargetType="Button">
+                                <Setter Property="ToolTip" Value="Show folder tree (Ctrl+B)"/>
+                                <Setter Property="Template">
+                                    <Setter.Value>
+                                        <ControlTemplate TargetType="Button">
+                                            <Border x:Name="bd" Background="{DynamicResource SurfaceBrush}"
+                                                    BorderBrush="{DynamicResource BorderStrongBrush}" BorderThickness="1"
+                                                    CornerRadius="6" Padding="10,4" Height="28">
+                                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                    <Path x:Name="ic"
+                                                          Data="M4,4 H20 A2,2 0 0,1 22,6 V18 A2,2 0 0,1 20,20 H4 A2,2 0 0,1 2,18 V6 A2,2 0 0,1 4,4 Z M9,4 V20 M13.5,9.5 L16.5,12 L13.5,14.5"
+                                                          Stroke="{DynamicResource MutedBrush}" StrokeThickness="1.7" StrokeLineJoin="Round"
+                                                          StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                                          Width="13" Height="13" Stretch="Uniform" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                                    <TextBlock x:Name="lb" Text="Folders" FontSize="12" FontWeight="Medium"
+                                                               Foreground="{DynamicResource ForegroundBrush}" VerticalAlignment="Center"/>
+                                                </StackPanel>
+                                            </Border>
+                                            <ControlTemplate.Triggers>
+                                                <DataTrigger Binding="{Binding ShowTree}" Value="True">
+                                                    <Setter TargetName="bd" Property="Background" Value="{DynamicResource PrimarySoftBrush}"/>
+                                                    <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource PrimaryBrush}"/>
+                                                    <Setter TargetName="ic" Property="Data" Value="M4,4 H20 A2,2 0 0,1 22,6 V18 A2,2 0 0,1 20,20 H4 A2,2 0 0,1 2,18 V6 A2,2 0 0,1 4,4 Z M9,4 V20 M16,9.5 L13,12 L16,14.5"/>
+                                                    <Setter TargetName="ic" Property="Stroke" Value="{DynamicResource PrimaryBrush}"/>
+                                                    <Setter TargetName="lb" Property="FontWeight" Value="SemiBold"/>
+                                                </DataTrigger>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource PrimaryBrush}"/>
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding ShowTree}" Value="True">
+                                        <Setter Property="ToolTip" Value="Hide folder tree (Ctrl+B)"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                    </Button>
+
+                    <Border Width="1" Height="16" Background="{DynamicResource BorderBrush}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+
+                    <!-- Update / Save Index -->
+                    <Button x:Name="SaveIndexButton" Click="SaveIndexButton_Click"
+                            Style="{DynamicResource SecondaryButton}" Padding="10,4" Height="28" FontSize="12" Margin="0,0,6,0">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Path Data="M19,21H5A2,2 0 0,1 3,19V5A2,2 0 0,1 5,3H16L21,8V19A2,2 0 0,1 19,21 M17,21V13H7V21 M7,3V8H15"
+                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                  StrokeThickness="1.7" StrokeLineJoin="Round"
+                                  Width="13" Height="13" Stretch="Uniform" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                            <TextBlock Text="{Binding SaveButtonLabel}" VerticalAlignment="Center"/>
+                        </StackPanel>
+                        <Button.ContextMenu>
+                            <ContextMenu>
+                                <MenuItem Header="Save as JSON" Command="{Binding SaveIndexJsonCommand}"/>
+                                <MenuItem Header="Save as SQLite" Command="{Binding SaveIndexSqliteCommand}"/>
+                            </ContextMenu>
+                        </Button.ContextMenu>
+                    </Button>
+
+                    <Button Style="{DynamicResource GhostButton}" Command="{Binding RefreshCommand}"
+                            Padding="8,4" Height="28" Margin="0,0,8,0">
+                        <StackPanel Orientation="Horizontal">
+                            <Path Data="M17.65,6.35A7.96,7.96 0 0,0 12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20C15.73,20 18.84,17.45 19.73,14H17.65C16.83,16.33 14.61,18 12,18A6,6 0 0,1 6,12A6,6 0 0,1 12,6C13.66,6 15.14,6.69 16.22,7.78L13,11H20V4L17.65,6.35Z"
+                                  Fill="{DynamicResource PrimaryBrush}" Width="13" Height="13" Stretch="Uniform" Margin="0,0,5,0" VerticalAlignment="Center"/>
+                            <TextBlock Text="Refresh" FontSize="12" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+
+                    <!-- Inline active folder chip -->
+                    <Border Background="{DynamicResource PrimarySoftBrush}"
+                            BorderBrush="{DynamicResource PrimaryBrush}" BorderThickness="1"
+                            CornerRadius="5" Padding="8,2" Height="24" Margin="0,0,6,0"
+                            Visibility="{Binding HasFolderFilter, Converter={StaticResource BoolToVis}}">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding FilterFolderPath}" FontFamily="{DynamicResource MonoFont}"
+                                       FontSize="11" Foreground="{DynamicResource ForegroundBrush}"
+                                       MaxWidth="200" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                            <Button Content="×" Command="{Binding ClearFolderFilterCommand}"
+                                    Style="{DynamicResource GhostButton}" Padding="5,0,0,0" FontSize="13" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Inline active extension filter chip -->
+                    <Border Background="{DynamicResource PrimarySoftBrush}"
+                            BorderBrush="{DynamicResource PrimaryBrush}" BorderThickness="1"
+                            CornerRadius="5" Padding="8,2" Height="24"
+                            Visibility="{Binding HasExtensionFilter, Converter={StaticResource BoolToVis}}">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding ExtensionFilterDisplay}" FontFamily="{DynamicResource MonoFont}"
+                                       FontSize="11" Foreground="{DynamicResource ForegroundBrush}" VerticalAlignment="Center"/>
+                            <Button Content="×" Command="{Binding ClearExtensionFilterCommand}"
+                                    Style="{DynamicResource GhostButton}" Padding="5,0,0,0" FontSize="13" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <!-- Single-Source Concise Telemetry -->
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding IndexedCount, StringFormat={}{0:N0} items}"
+                               FontFamily="{DynamicResource MonoFont}" FontSize="11.5" FontWeight="SemiBold"
+                               Foreground="{DynamicResource ForegroundBrush}"/>
+                    <TextBlock Text="  ·  " FontFamily="{DynamicResource MonoFont}" FontSize="11.5"
+                               Foreground="{DynamicResource SubtleBrush}"/>
+                    <TextBlock Text="{Binding TotalSizeDisplay}" FontFamily="{DynamicResource MonoFont}"
+                               FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource ForegroundBrush}"/>
+                    <TextBlock Text="  ·  " FontFamily="{DynamicResource MonoFont}" FontSize="11.5"
+                               Foreground="{DynamicResource SubtleBrush}"/>
+                    <TextBlock Text="{Binding ScanDurationDisplay, StringFormat={}Scan {0}}"
+                               FontFamily="{DynamicResource MonoFont}" FontSize="11.5"
+                               Foreground="{DynamicResource MutedBrush}"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- FULL-BLEED HAIRLINE SPLIT WORKSPACE -->
+        <Grid Grid.Row="2" Background="{DynamicResource SurfaceBrush}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition x:Name="TreeColumn" Width="264" MinWidth="180"/>
+                <ColumnDefinition x:Name="SplitterColumn" Width="Auto"/>
+                <ColumnDefinition Width="*" MinWidth="320"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- Left Sidebar (full height, 1px hairline right border) -->
+            <Border Grid.Column="0" Background="{DynamicResource HeaderRowBrush}"
+                    BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,1,0"
+                    Visibility="{Binding ShowTree, Converter={StaticResource BoolToVis}}">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="34"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    <Border Grid.Row="0" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Padding="12,0">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="FOLDERS" FontSize="11" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center"/>
+                            <Button Grid.Column="1" Style="{DynamicResource GhostButton}"
+                                    Command="{Binding ToggleTreeCommand}"
+                                    ToolTip="Collapse folder tree (Ctrl+B)" Padding="5,3" VerticalAlignment="Center">
+                                <Path Data="M4,4 H20 A2,2 0 0,1 22,6 V18 A2,2 0 0,1 20,20 H4 A2,2 0 0,1 2,18 V6 A2,2 0 0,1 4,4 Z M9,4 V20 M16,9.5 L13,12 L16,14.5"
+                                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                      StrokeThickness="1.7" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                      Width="13" Height="13" Stretch="Uniform"/>
+                            </Button>
+                        </Grid>
+                    </Border>
+                    <TreeView Grid.Row="1" x:Name="FolderTreeView"
+                              ItemsSource="{Binding FolderTree}"
+                              Background="Transparent" BorderThickness="0" Padding="6"
+                              HorizontalContentAlignment="Stretch"
+                              VirtualizingStackPanel.IsVirtualizing="True"
+                              VirtualizingStackPanel.VirtualizationMode="Recycling">
+                        <TreeView.ItemContainerStyle>
+                            <Style TargetType="TreeViewItem" BasedOn="{StaticResource {x:Type TreeViewItem}}">
+                                <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}"/>
+                                <Setter Property="IsSelected" Value="{Binding IsSelected, Mode=TwoWay}"/>
+                                <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                                <Setter Property="Padding" Value="2,2"/>
+                                <Setter Property="Foreground" Value="{DynamicResource ForegroundBrush}"/>
+                            </Style>
+                        </TreeView.ItemContainerStyle>
+                        <TreeView.ItemTemplate>
+                            <HierarchicalDataTemplate DataType="{x:Type models:FolderNode}" ItemsSource="{Binding Children}">
+                                <Grid Margin="0,1" HorizontalAlignment="Stretch">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Path Grid.Column="0"
+                                          Data="M3,7A2,2 0 0,1 5,5H9L11,7H19A2,2 0 0,1 21,9V17A2,2 0 0,1 19,19H5A2,2 0 0,1 3,17Z"
+                                          Stroke="{DynamicResource PrimaryBrush}" StrokeThickness="1.7" StrokeLineJoin="Round"
+                                          Width="13" Height="13" Stretch="Uniform" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding Name}" FontSize="12" VerticalAlignment="Center"
+                                               TextTrimming="CharacterEllipsis" ToolTip="{Binding Path}">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsHighlighted}" Value="True">
+                                                        <Setter Property="FontWeight" Value="SemiBold"/>
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                                        <Setter Property="FontWeight" Value="SemiBold"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                    <TextBlock Grid.Column="2" Text="{Binding CountDisplay}"
+                                               FontFamily="{DynamicResource MonoFont}" FontSize="10.5"
+                                               VerticalAlignment="Center" Margin="8,0,4,0" Foreground="{DynamicResource SubtleBrush}"/>
+                                </Grid>
+                            </HierarchicalDataTemplate>
+                        </TreeView.ItemTemplate>
+                    </TreeView>
+                </Grid>
+            </Border>
+
+            <GridSplitter Grid.Column="1" Width="4" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                          Background="Transparent" ShowsPreview="False" ResizeBehavior="PreviousAndNext"
+                          ResizeDirection="Columns" Cursor="SizeWE" ToolTip="Drag to resize folder tree"
+                          Visibility="{Binding ShowTree, Converter={StaticResource BoolToVis}}"/>
+
+            <!-- Right Results Table -->
+            <Grid Grid.Column="2" Background="{DynamicResource SurfaceBrush}">
+                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center"
+                            Visibility="{Binding HasNoResults, Converter={StaticResource BoolToVis}}">
+                    <Image Source="/Assets/Icons/folder-not-found.png" Width="48" Height="48" HorizontalAlignment="Center"
+                           Opacity="0.4" Margin="0,0,0,12" RenderOptions.BitmapScalingMode="HighQuality"/>
+                    <TextBlock Text="No results" FontSize="15" FontWeight="SemiBold" HorizontalAlignment="Center"
+                               Foreground="{DynamicResource MutedBrush}"/>
+                    <TextBlock Text="Try a different search query or clear filters." FontSize="12" HorizontalAlignment="Center"
+                               Margin="0,4,0,0" Foreground="{DynamicResource SubtleBrush}"/>
+                </StackPanel>
+
+                <DataGrid x:Name="ResultsGrid" ItemsSource="{Binding Results}"
+                          AlternatingRowBackground="Transparent"
+                          EnableRowVirtualization="True" VirtualizingPanel.IsVirtualizing="True"
+                          VirtualizingPanel.VirtualizationMode="Recycling"
+                          Visibility="{Binding HasResults, Converter={StaticResource BoolToVis}}">
+                    <DataGrid.RowStyle>
+                        <Style TargetType="DataGridRow" BasedOn="{StaticResource {x:Type DataGridRow}}">
+                            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
+                            <Setter Property="BorderThickness" Value="0,0,0,1"/>
+                        </Style>
+                    </DataGrid.RowStyle>
+                    <DataGrid.Columns>
+                        <DataGridTemplateColumn Header="NAME" SortMemberPath="Name" Width="230" MinWidth="140">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate DataType="{x:Type models:FileEntry}">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Path Grid.Column="0" Width="13" Height="13" Stretch="Uniform" VerticalAlignment="Center" Margin="0,0,8,0">
+                                            <Path.Style>
+                                                <Style TargetType="Path">
+                                                    <Setter Property="Data" Value="M14,2H6A2,2 0 0,0 4,4V20A2,2 0 0,0 6,22H18A2,2 0 0,0 20,20V8L14,2 M14,2V8H20"/>
+                                                    <Setter Property="Stroke" Value="{DynamicResource SubtleBrush}"/>
+                                                    <Setter Property="StrokeThickness" Value="1.6"/>
+                                                    <Setter Property="StrokeLineJoin" Value="Round"/>
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsDirectory}" Value="True">
+                                                            <Setter Property="Data" Value="M3,7A2,2 0 0,1 5,5H9L11,7H19A2,2 0 0,1 21,9V17A2,2 0 0,1 19,19H5A2,2 0 0,1 3,17Z"/>
+                                                            <Setter Property="Stroke" Value="{DynamicResource PrimaryBrush}"/>
+                                                            <Setter Property="StrokeThickness" Value="1.7"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Path.Style>
+                                        </Path>
+                                        <TextBlock Grid.Column="1" Text="{Binding Name}" VerticalAlignment="Center"
+                                                   TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock">
+                                                    <Setter Property="Foreground" Value="{DynamicResource ForegroundBrush}"/>
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsDirectory}" Value="True">
+                                                            <Setter Property="FontWeight" Value="SemiBold"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                    </Grid>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+
+                        <DataGridTextColumn Header="LOCATION" Binding="{Binding LocationDisplay}" Width="*" MinWidth="130">
+                            <DataGridTextColumn.ElementStyle>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="FontFamily" Value="{DynamicResource MonoFont}"/>
+                                    <Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/>
+                                    <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+                                    <Setter Property="ToolTip" Value="{Binding FullPath}"/>
+                                </Style>
+                            </DataGridTextColumn.ElementStyle>
+                        </DataGridTextColumn>
+
+                        <DataGridTextColumn Header="SIZE" HeaderStyle="{DynamicResource RightAlignedColumnHeader}"
+                                            Binding="{Binding SizeDisplay}" Width="96" MinWidth="84">
+                            <DataGridTextColumn.ElementStyle>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="FontFamily" Value="{DynamicResource MonoFont}"/>
+                                    <Setter Property="HorizontalAlignment" Value="Right"/>
+                                    <Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/>
+                                </Style>
+                            </DataGridTextColumn.ElementStyle>
+                        </DataGridTextColumn>
+
+                        <DataGridTemplateColumn Header="TYPE" SortMemberPath="TypeDisplay" Width="110" MinWidth="80">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate DataType="{x:Type models:FileEntry}">
+                                    <Border CornerRadius="4" Padding="6,2" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                        <Border.Style>
+                                            <Style TargetType="Border">
+                                                <Setter Property="Background" Value="Transparent"/>
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsDirectory}" Value="True">
+                                                        <Setter Property="Background" Value="{DynamicResource PrimarySoftBrush}"/>
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding TypeDisplay}" Value="">
+                                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Border.Style>
+                                        <TextBlock Text="{Binding TypeDisplay}" FontFamily="{DynamicResource MonoFont}"
+                                                   FontSize="11" TextTrimming="CharacterEllipsis">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock">
+                                                    <Setter Property="Foreground" Value="{DynamicResource SubtleBrush}"/>
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsDirectory}" Value="True">
+                                                            <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}"/>
+                                                            <Setter Property="FontWeight" Value="SemiBold"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                    </Border>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+
+                        <DataGridTextColumn Header="MODIFIED" Binding="{Binding ModifiedDisplay}" Width="156" MinWidth="148">
+                            <DataGridTextColumn.ElementStyle>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="FontFamily" Value="{DynamicResource MonoFont}"/>
+                                    <Setter Property="Foreground" Value="{DynamicResource SubtleBrush}"/>
+                                </Style>
+                            </DataGridTextColumn.ElementStyle>
+                        </DataGridTextColumn>
+                    </DataGrid.Columns>
+                </DataGrid>
+            </Grid>
+        </Grid>
+
+        <!-- SLIM FOOTER (28px) -->
+        <Border Grid.Row="3" Background="{DynamicResource HeaderRowBrush}"
+                BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0"
+                Height="28" Padding="14,0">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Ellipse Width="7" Height="7" VerticalAlignment="Center" Margin="0,0,8,0">
+                        <Ellipse.Style>
+                            <Style TargetType="Ellipse">
+                                <Setter Property="Fill" Value="{DynamicResource SuccessBrush}"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsScanning}" Value="True">
+                                        <Setter Property="Fill" Value="{DynamicResource PrimaryBrush}"/>
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding IsImporting}" Value="True">
+                                        <Setter Property="Fill" Value="{DynamicResource PrimaryBrush}"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Ellipse.Style>
+                    </Ellipse>
+                    <TextBlock Text="{Binding SelectedResultPathOrStatus}" FontFamily="{DynamicResource MonoFont}"
+                               FontSize="11" Foreground="{DynamicResource MutedBrush}"
+                               TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                </StackPanel>
+
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding ConciseCountDisplay}" FontFamily="{DynamicResource MonoFont}"
+                               FontSize="11" Foreground="{DynamicResource MutedBrush}" Margin="0,0,12,0"/>
+                    <TextBlock Text="Ctrl+B Folders" FontFamily="{DynamicResource MonoFont}"
+                               FontSize="11" Foreground="{DynamicResource SubtleBrush}" Margin="0,0,12,0"/>
+                    <TextBlock Text="xDocHunter v1.0" FontFamily="{DynamicResource MonoFont}"
+                               FontSize="11" Foreground="{DynamicResource SubtleBrush}"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

@@ -1,8 +1,9 @@
-﻿using System.IO;
+using System.IO;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Media;
 using xDocHunter.Models;
+using xDocHunter.Themes;
 
 namespace xDocHunter.Services;
 
@@ -19,6 +20,7 @@ public static class ThemeManager
         "xDocHunter", "prefs.json");
 
     private static bool _isDark = false;
+    private static UiStyle _currentStyle = UiStyle.Swiss;
     private static bool _expandTreeOnLoad = true;
     private static bool _trimPathEnabled;
     private static string _trimPathValue = string.Empty;
@@ -28,6 +30,8 @@ public static class ThemeManager
     private static List<RecentIndexFile> _recentFiles = new();
 
     public static bool IsDark => _isDark;
+    public static UiStyle CurrentStyle => _currentStyle;
+    public static event Action<UiStyle>? StyleChanged;
     public static bool ExpandTreeOnLoad => _expandTreeOnLoad;
     public static bool TrimPathEnabled => _trimPathEnabled;
     public static string TrimPathValue => _trimPathValue;
@@ -47,6 +51,15 @@ public static class ThemeManager
         _isDark = dark;
         Apply();
         SavePrefs();
+    }
+
+    public static void SetStyle(UiStyle style)
+    {
+        if (_currentStyle == style) return;
+        _currentStyle = style;
+        Apply();
+        SavePrefs();
+        StyleChanged?.Invoke(style);
     }
 
     public static void Toggle()
@@ -101,12 +114,18 @@ public static class ThemeManager
             : new Uri("Themes/LightTheme.xaml", UriKind.Relative);
 
         var newTheme = new ResourceDictionary { Source = uri };
+        var overlay = StylePalettes.CreateOverlay(_currentStyle, _isDark);
         var merged = Application.Current.Resources.MergedDictionaries;
 
         if (merged.Count > 0)
             merged[0] = newTheme;
         else
             merged.Add(newTheme);
+
+        if (merged.Count > 1)
+            merged[1] = overlay;
+        else
+            merged.Add(overlay);
 
         foreach (Window w in Application.Current.Windows)
         {
@@ -124,6 +143,13 @@ public static class ThemeManager
             using var doc = JsonDocument.Parse(json);
             if (doc.RootElement.TryGetProperty("theme", out var t))
                 _isDark = t.GetString() == "dark";
+            if (doc.RootElement.TryGetProperty("uiStyle", out var st))
+                _currentStyle = st.GetString() switch
+                {
+                    "cobalt" => UiStyle.Cobalt,
+                    "warm" => UiStyle.WarmStudio,
+                    _ => UiStyle.Swiss
+                };
             if (doc.RootElement.TryGetProperty("expandTreeOnLoad", out var e))
                 _expandTreeOnLoad = e.GetBoolean();
             if (doc.RootElement.TryGetProperty("trimPathEnabled", out var tp))
@@ -159,6 +185,12 @@ public static class ThemeManager
             var json = JsonSerializer.Serialize(new
             {
                 theme = _isDark ? "dark" : "light",
+                uiStyle = _currentStyle switch
+                {
+                    UiStyle.Cobalt => "cobalt",
+                    UiStyle.WarmStudio => "warm",
+                    _ => "swiss"
+                },
                 expandTreeOnLoad = _expandTreeOnLoad,
                 trimPathEnabled = _trimPathEnabled,
                 trimPathValue = _trimPathValue,
